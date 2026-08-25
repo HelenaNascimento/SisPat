@@ -1,10 +1,11 @@
 """Tela inicial / menu principal."""
 
 from kivy.uix.screenmanager import Screen
-from kivymd.uix.button import MDRaisedButton
-from kivymd.uix.label import MDLabel
 from kivymd.uix.boxlayout import MDBoxLayout
+from kivymd.uix.label import MDLabel
 from kivymd.uix.toolbar import MDTopAppBar
+
+from sispat.screens.widgets import make_primary_button
 
 
 class HomeScreen(Screen):
@@ -12,15 +13,13 @@ class HomeScreen(Screen):
         super().__init__(**kwargs)
         self.name = "home"
         root = MDBoxLayout(orientation="vertical", spacing=0)
-
-        toolbar = MDTopAppBar(title="SisPat", elevation=2)
-        root.add_widget(toolbar)
+        root.add_widget(MDTopAppBar(title="SisPat", elevation=2))
 
         body = MDBoxLayout(
             orientation="vertical",
             padding="24dp",
-            spacing="16dp",
-            adaptive_height=False,
+            spacing="14dp",
+            size_hint=(1, 1),
         )
         body.add_widget(
             MDLabel(
@@ -41,21 +40,18 @@ class HomeScreen(Screen):
             )
         )
 
-        buttons = [
+        for text, screen_name in (
             ("Ler QR Code", "scan"),
             ("Cadastrar Patrimônio", "cadastro"),
             ("Atualizar Dados", "atualizar"),
             ("Relatórios", "relatorios"),
-        ]
-        for text, screen_name in buttons:
-            btn = MDRaisedButton(
-                text=text,
-                size_hint_x=1,
-                height="56dp",
-                font_size="18sp",
-                on_release=lambda _x, s=screen_name: self._go(s),
+        ):
+            body.add_widget(
+                make_primary_button(text, lambda s=screen_name: self._go(s))
             )
-            body.add_widget(btn)
+
+        # Empurra conteúdo para o topo em telas altas do coletor
+        body.add_widget(MDLabel(text="", size_hint_y=1))
 
         root.add_widget(body)
         self.add_widget(root)

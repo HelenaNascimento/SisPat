@@ -8,9 +8,9 @@ from kivymd.uix.button import MDFlatButton, MDRaisedButton
 from kivymd.uix.card import MDCard
 from kivymd.uix.label import MDLabel
 from kivymd.uix.textfield import MDTextField
-from kivymd.uix.toolbar import MDTopAppBar
 
 from sispat.database.repository import PatrimonioRepository
+from sispat.screens.widgets import make_back_button, make_toolbar
 
 
 class ScanScreen(Screen):
@@ -23,14 +23,10 @@ class ScanScreen(Screen):
         self._last_result = None
 
         root = MDBoxLayout(orientation="vertical")
-        toolbar = MDTopAppBar(
-            title="Ler QR Code",
-            elevation=2,
-            left_action_items=[["arrow-left", lambda _x: self._back()]],
-        )
-        root.add_widget(toolbar)
+        root.add_widget(make_toolbar("Ler QR Code", self._back))
 
         body = MDBoxLayout(orientation="vertical", padding="16dp", spacing="12dp")
+        body.add_widget(make_back_button(self._back))
         body.add_widget(
             MDLabel(
                 text="Aponte o coletor para a etiqueta e dispare o scanner.\nO código será preenchido automaticamente.",
@@ -83,20 +79,14 @@ class ScanScreen(Screen):
         self.result_card.add_widget(self.result_label)
         body.add_widget(self.result_card)
 
-        edit_row = MDBoxLayout(
-            orientation="horizontal",
-            spacing="8dp",
-            size_hint_y=None,
-            height="48dp",
-        )
-        edit_row.add_widget(
+        body.add_widget(
             MDRaisedButton(
                 text="Atualizar este item",
                 size_hint_x=1,
+                height="52dp",
                 on_release=lambda _x: self._go_update(),
             )
         )
-        body.add_widget(edit_row)
 
         root.add_widget(body)
         self.add_widget(root)

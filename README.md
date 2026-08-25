@@ -60,12 +60,17 @@ python main.py --init-db
 # Dados de demonstração (opcional)
 python main.py --demo --init-db
 
-# Interface gráfica (desktop / TC21)
+# Interface gráfica (desktop / TC21) — use o venv com KivyMD 1.2.0
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 python main.py
 
 # Modo texto (sem display)
 python main.py --cli
 ```
+
+> **Nota:** o projeto usa `kivymd==1.2.0` (API estável das telas atuais). KivyMD 2.x possui API incompatível.
 
 Testes:
 

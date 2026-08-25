@@ -1,17 +1,15 @@
 """Tela de relatórios sob demanda."""
 
-from pathlib import Path
-
 from kivy.uix.screenmanager import Screen
 from kivymd.toast import toast
 from kivymd.uix.boxlayout import MDBoxLayout
 from kivymd.uix.button import MDRaisedButton
 from kivymd.uix.label import MDLabel
 from kivymd.uix.scrollview import MDScrollView
-from kivymd.uix.toolbar import MDTopAppBar
 
 from sispat.config import DATA_DIR
 from sispat.database.repository import PatrimonioRepository
+from sispat.screens.widgets import make_back_button, make_toolbar
 from sispat.services.report_service import ReportService
 
 
@@ -28,14 +26,10 @@ class RelatoriosScreen(Screen):
         self.reports = reports or ReportService(self.repo)
 
         root = MDBoxLayout(orientation="vertical")
-        toolbar = MDTopAppBar(
-            title="Relatórios",
-            elevation=2,
-            left_action_items=[["arrow-left", lambda _x: self._back()]],
-        )
-        root.add_widget(toolbar)
+        root.add_widget(make_toolbar("Relatórios", self._back))
 
         body = MDBoxLayout(orientation="vertical", padding="16dp", spacing="12dp")
+        body.add_widget(make_back_button(self._back))
         body.add_widget(
             MDLabel(
                 text="Gere o relatório solicitado no coletor.",

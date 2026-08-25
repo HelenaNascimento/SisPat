@@ -9,9 +9,9 @@ from kivymd.uix.label import MDLabel
 from kivymd.uix.menu import MDDropdownMenu
 from kivymd.uix.scrollview import MDScrollView
 from kivymd.uix.textfield import MDTextField
-from kivymd.uix.toolbar import MDTopAppBar
 
 from sispat.database.repository import PatrimonioRepository
+from sispat.screens.widgets import make_back_button, make_toolbar
 
 
 class AtualizarScreen(Screen):
@@ -28,12 +28,7 @@ class AtualizarScreen(Screen):
         self._setor_menu = None
 
         root = MDBoxLayout(orientation="vertical")
-        toolbar = MDTopAppBar(
-            title="Atualizar Dados",
-            elevation=2,
-            left_action_items=[["arrow-left", lambda _x: self._back()]],
-        )
-        root.add_widget(toolbar)
+        root.add_widget(make_toolbar("Atualizar Dados", self._back))
 
         scroll = MDScrollView()
         form = MDBoxLayout(
@@ -44,6 +39,7 @@ class AtualizarScreen(Screen):
         )
         form.bind(minimum_height=form.setter("height"))
 
+        form.add_widget(make_back_button(self._back))
         form.add_widget(
             MDLabel(
                 text="Leia o QR ou informe o ID / barcode do patrimônio.",
@@ -166,7 +162,7 @@ class AtualizarScreen(Screen):
             {"text": e.descricao, "on_release": lambda x=e: self._pick_estado(x)}
             for e in self._estados
         ]
-        self._estado_menu = MDDropdownMenu(caller=button, items=items, width_mult=3)
+        self._estado_menu = MDDropdownMenu(caller=button, items=items)
         self._estado_menu.open()
 
     def _pick_estado(self, estado):
@@ -180,7 +176,7 @@ class AtualizarScreen(Screen):
             {"text": s.descricao_setor, "on_release": lambda x=s: self._pick_setor(x)}
             for s in self._setores
         ]
-        self._setor_menu = MDDropdownMenu(caller=button, items=items or [{"text": "(nenhum)"}], width_mult=4)
+        self._setor_menu = MDDropdownMenu(caller=button, items=items or [{"text": "(nenhum)"}])
         self._setor_menu.open()
 
     def _pick_setor(self, setor):

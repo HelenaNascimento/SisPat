@@ -10,10 +10,10 @@ from kivymd.uix.label import MDLabel
 from kivymd.uix.menu import MDDropdownMenu
 from kivymd.uix.scrollview import MDScrollView
 from kivymd.uix.textfield import MDTextField
-from kivymd.uix.toolbar import MDTopAppBar
 
 from sispat.database.repository import PatrimonioRepository
 from sispat.models.entities import Item, Patrimonio, Setor
+from sispat.screens.widgets import make_back_button, make_toolbar
 from sispat.services.qrcode_service import build_qr_payload
 
 
@@ -32,12 +32,7 @@ class CadastroScreen(Screen):
         self._sel_estado = None
 
         root = MDBoxLayout(orientation="vertical")
-        toolbar = MDTopAppBar(
-            title="Cadastrar Patrimônio",
-            elevation=2,
-            left_action_items=[["arrow-left", lambda _x: self._back()]],
-        )
-        root.add_widget(toolbar)
+        root.add_widget(make_toolbar("Cadastrar Patrimônio", self._back))
 
         scroll = MDScrollView()
         form = MDBoxLayout(
@@ -48,6 +43,7 @@ class CadastroScreen(Screen):
         )
         form.bind(minimum_height=form.setter("height"))
 
+        form.add_widget(make_back_button(self._back))
         form.add_widget(
             MDLabel(
                 text="Preencha os dados do bem e gere a etiqueta QR.",
@@ -156,7 +152,7 @@ class CadastroScreen(Screen):
             }
             for e in self._estabs
         ]
-        self._estab_menu = MDDropdownMenu(caller=button, items=items, width_mult=4)
+        self._estab_menu = MDDropdownMenu(caller=button, items=items)
         self._estab_menu.open()
 
     def _pick_estab(self, estab):
@@ -173,7 +169,7 @@ class CadastroScreen(Screen):
             }
             for s in self._setores
         ]
-        self._setor_menu = MDDropdownMenu(caller=button, items=items or [{"text": "(nenhum)"}], width_mult=4)
+        self._setor_menu = MDDropdownMenu(caller=button, items=items or [{"text": "(nenhum)"}])
         self._setor_menu.open()
 
     def _pick_setor(self, setor):
@@ -191,7 +187,7 @@ class CadastroScreen(Screen):
             }
             for c in self._contabeis
         ]
-        self._cont_menu = MDDropdownMenu(caller=button, items=items, width_mult=4)
+        self._cont_menu = MDDropdownMenu(caller=button, items=items)
         self._cont_menu.open()
 
     def _pick_cont(self, cont):
@@ -208,7 +204,7 @@ class CadastroScreen(Screen):
             }
             for e in self._estados
         ]
-        self._estado_menu = MDDropdownMenu(caller=button, items=items, width_mult=3)
+        self._estado_menu = MDDropdownMenu(caller=button, items=items)
         self._estado_menu.open()
 
     def _pick_estado(self, estado):
