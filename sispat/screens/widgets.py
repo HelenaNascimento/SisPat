@@ -7,11 +7,8 @@ from kivymd.uix.toolbar import MDTopAppBar
 
 
 def make_toolbar(title: str, on_back=None) -> MDTopAppBar:
-    """Toolbar padrão. O botão Voltar grande na tela é o principal no TC21."""
-    bar = MDTopAppBar(title=title, elevation=2)
-    if on_back is not None:
-        bar.left_action_items = [["arrow-left", lambda *_a: on_back()]]
-    return bar
+    """Toolbar só com título — Voltar fica no botão grande (melhor no TC21)."""
+    return MDTopAppBar(title=title, elevation=2)
 
 
 def make_back_button(on_back) -> MDRaisedButton:
