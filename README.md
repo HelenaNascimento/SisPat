@@ -93,7 +93,9 @@ python main.py
 | `No module named 'sispat'` | Rode `main.py` na pasta raiz do projeto |
 | `No module named 'kivy'` | `pip install -r requirements-windows.txt` |
 | Janela nao abre / erro SDL2 | Reinstale com `kivy[base,sdl2]` |
-| Python 3.13+ | Use Python 3.12 (KivyMD 1.2 e mais estavel) |
+| Python 3.13 ou **3.14** | **Kivy nao tem suporte.** Instale Python **3.12** e rode `setup_windows.bat` |
+| Erro `kivy_deps.sdl2_dev` | Voce esta no Python 3.14 — use `py -3.12 -m venv .venv` |
+| Pacotes em `Python314\site-packages` | Nao use Python global; use o `.venv` do projeto |
 
 ### Linux / macOS
 

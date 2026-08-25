@@ -1,10 +1,10 @@
-# Windows — use ESTE arquivo no PC (nao o requirements.txt generico)
-# Python recomendado: 3.10, 3.11 ou 3.12 (64 bits)
+# Windows — Python 3.10, 3.11 ou 3.12 APENAS (64 bits)
+# NAO funciona com Python 3.13 ou 3.14 (sem wheels kivy_deps no Windows)
 #
-# Instalacao:
-#   python -m venv .venv
+# Instale Python 3.12: https://www.python.org/downloads/release/python-3120/
+#
+#   py -3.12 -m venv .venv
 #   .venv\Scripts\activate
-#   pip install --upgrade pip
 #   pip install -r requirements-windows.txt
 
 kivy[base,sdl2]>=2.3.0,<2.4

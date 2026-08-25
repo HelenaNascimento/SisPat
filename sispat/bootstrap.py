@@ -37,4 +37,20 @@ def configure_windows_console() -> None:
 def bootstrap() -> Path:
     root = ensure_project_on_path()
     configure_windows_console()
+    _warn_unsupported_python_on_windows()
     return root
+
+
+def _warn_unsupported_python_on_windows() -> None:
+    if sys.platform != "win32":
+        return
+    v = sys.version_info[:2]
+    if v <= (3, 12):
+        return
+    print(
+        f"\nAVISO: Python {sys.version_info.major}.{sys.version_info.minor} "
+        "nao e suportado pelo Kivy no Windows.\n"
+        "Instale Python 3.12 e use: py -3.12 -m venv .venv\n"
+        "Depois execute setup_windows.bat\n",
+        file=sys.stderr,
+    )
