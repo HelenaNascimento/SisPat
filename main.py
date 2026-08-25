@@ -11,24 +11,49 @@ from __future__ import annotations
 
 import argparse
 import sys
+from pathlib import Path
+
+# Antes de importar sispat (necessario no Windows)
+_ROOT = Path(__file__).resolve().parent
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+
+from sispat.bootstrap import bootstrap
+
+bootstrap()
+
+
+def _print_gui_help(exc: BaseException) -> None:
+    print("\nErro ao abrir a interface grafica (Kivy/KivyMD).", file=sys.stderr)
+    print(f"Detalhe: {exc}", file=sys.stderr)
+    print(
+        "\nNo Windows, instale as dependencias com:\n"
+        "  python -m venv .venv\n"
+        "  .venv\\Scripts\\activate\n"
+        "  pip install -r requirements-windows.txt\n"
+        "\nOu execute: setup_windows.bat\n"
+        "\nPara testar sem interface grafica:\n"
+        "  python main.py --cli\n",
+        file=sys.stderr,
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="SisPat — Patrimônio para TC21")
+    parser = argparse.ArgumentParser(description="SisPat - Patrimonio para TC21")
     parser.add_argument("--cli", action="store_true", help="Interface de texto")
     parser.add_argument("--init-db", action="store_true", help="Inicializa o banco e sai")
-    parser.add_argument("--demo", action="store_true", help="Insere dados de demonstração")
+    parser.add_argument("--demo", action="store_true", help="Insere dados de demonstracao")
     args = parser.parse_args(argv)
 
-    from sispat.database import PatrimonioRepository, init_db
     from sispat.config import DB_PATH
+    from sispat.database import PatrimonioRepository, init_db
 
     path = init_db()
     repo = PatrimonioRepository(DB_PATH)
 
     if args.demo:
         _seed_demo(repo)
-        print("Dados de demonstração inseridos.")
+        print("Dados de demonstracao inseridos.")
 
     if args.init_db:
         print(f"Banco pronto em: {path}")
@@ -39,9 +64,16 @@ def main(argv: list[str] | None = None) -> int:
 
         return run_cli(repo)
 
-    from sispat.app import run
+    try:
+        from sispat.app import run
 
-    run()
+        run()
+    except ImportError as exc:
+        _print_gui_help(exc)
+        return 1
+    except Exception as exc:  # noqa: BLE001 - mensagem amigavel para o usuario
+        _print_gui_help(exc)
+        return 1
     return 0
 
 
@@ -57,7 +89,7 @@ def _seed_demo(repo: PatrimonioRepository) -> None:
         repo.create_setor(
             Setor(
                 id_set=None,
-                descricao_setor="TI / Informática",
+                descricao_setor="TI / Informatica",
                 responsavel_setor="Coordenador TI",
                 responsavel_item="",
             )
@@ -76,7 +108,7 @@ def _seed_demo(repo: PatrimonioRepository) -> None:
     estados = repo.list_estados()
     setores = repo.list_setores()
     if not (estabs and conts and estados and setores):
-        print("Cadastros auxiliares incompletos; rode a migração do ini.sqlite.")
+        print("Cadastros auxiliares incompletos; rode a migracao do ini.sqlite.")
         return
 
     estab = estabs[0]

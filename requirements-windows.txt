@@ -1,0 +1,12 @@
+# Windows — use ESTE arquivo no PC (nao o requirements.txt generico)
+# Python recomendado: 3.10, 3.11 ou 3.12 (64 bits)
+#
+# Instalacao:
+#   python -m venv .venv
+#   .venv\Scripts\activate
+#   pip install --upgrade pip
+#   pip install -r requirements-windows.txt
+
+kivy[base,sdl2]>=2.3.0,<2.4
+kivymd==1.2.0
+pillow>=10.0.0

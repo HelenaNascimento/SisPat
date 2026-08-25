@@ -3,7 +3,7 @@
 from pathlib import Path
 
 APP_NAME = "SisPat"
-APP_TITLE = "SisPat — Patrimônio"
+APP_TITLE = "SisPat - Patrimonio"
 
 # Diretório raiz do projeto e banco de dados
 BASE_DIR = Path(__file__).resolve().parent.parent

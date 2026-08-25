@@ -49,28 +49,73 @@ Schema normalizado a partir do `ini.sqlite` legado (`Estabelecimento`, `CONTABIL
 
 ## Como executar
 
+### Windows (PC)
+
+1. Instale **Python 3.10, 3.11 ou 3.12 (64 bits)** em https://www.python.org/downloads/
+   - Marque **"Add python.exe to PATH"** na instalacao.
+2. Abra o **Prompt de Comando** ou **PowerShell** na pasta do projeto.
+3. Execute:
+
+```bat
+setup_windows.bat
+```
+
+4. Depois, para abrir o SisPat:
+
+```bat
+run_windows.bat
+```
+
+**Modo texto (sem interface grafica):**
+
+```bat
+run_cli_windows.bat
+```
+
+**Instalacao manual (se o .bat falhar):**
+
+```bat
+python -m venv .venv
+.venv\Scripts\activate
+pip install --upgrade pip
+pip install -r requirements-windows.txt
+python main.py --demo --init-db
+python main.py
+```
+
+> Use `requirements-windows.txt` no Windows (inclui `kivy[base,sdl2]`).
+> O `requirements.txt` generico e para Linux/macOS.
+
+**Erros comuns no Windows:**
+
+| Erro | Solucao |
+|------|---------|
+| `No module named 'sispat'` | Rode `main.py` na pasta raiz do projeto |
+| `No module named 'kivy'` | `pip install -r requirements-windows.txt` |
+| Janela nao abre / erro SDL2 | Reinstale com `kivy[base,sdl2]` |
+| Python 3.13+ | Use Python 3.12 (KivyMD 1.2 e mais estavel) |
+
+### Linux / macOS
+
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# Inicializa banco + migração do legado
+# Inicializa banco + migracao do legado
 python main.py --init-db
 
-# Dados de demonstração (opcional)
+# Dados de demonstracao (opcional)
 python main.py --demo --init-db
 
-# Interface gráfica (desktop / TC21) — use o venv com KivyMD 1.2.0
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+# Interface grafica
 python main.py
 
 # Modo texto (sem display)
 python main.py --cli
 ```
 
-> **Nota:** o projeto usa `kivymd==1.2.0` (API estável das telas atuais). KivyMD 2.x possui API incompatível.
+> **Nota:** o projeto usa `kivymd==1.2.0` (API estavel das telas atuais). KivyMD 2.x possui API incompativel.
 
 Testes:
 
