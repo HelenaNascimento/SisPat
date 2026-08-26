@@ -1,0 +1,45 @@
+name: Build SisPat APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - cursor/apk-tc21-*
+      - master
+    paths:
+      - "sispat/**"
+      - "main.py"
+      - "buildozer.spec"
+      - ".github/workflows/build-apk.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build APK with Buildozer (Docker)
+        run: |
+          mkdir -p bin .buildozer
+          docker run --rm \
+            --volume "$PWD":/home/user/hostcwd \
+            --workdir /home/user/hostcwd \
+            kivy/buildozer \
+            android debug
+
+      - name: List artifacts
+        run: |
+          ls -la bin || true
+          find . -name "*.apk" -print || true
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: sispat-apk
+          path: |
+            bin/*.apk
+            **/*.apk
+          if-no-files-found: error
+          retention-days: 30

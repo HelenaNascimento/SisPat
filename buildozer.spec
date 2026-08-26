@@ -4,19 +4,23 @@ package.name = sispat
 package.domain = br.com.sispat
 source.dir = .
 source.include_exts = py,png,jpg,kv,atlas,json,txt,md,sqlite,db
-source.include_patterns = sispat/*,data/*,main.py
-version = 1.0.0
-requirements = python3,kivy,kivymd,sqlite3,pillow
+source.include_patterns = sispat/**,data/**,main.py,ini.sqlite
+version = 1.0.1
+requirements = hostpython3==3.11.10,python3==3.11.10,kivy==2.3.1,kivymd==1.2.0,pillow,qrcode,android
 orientation = portrait
 fullscreen = 1
-android.permissions = INTERNET,CAMERA,WRITE_EXTERNAL_STORAGE,READ_EXTERNAL_STORAGE
-android.api = 33
+android.permissions = INTERNET,WRITE_EXTERNAL_STORAGE,READ_EXTERNAL_STORAGE
+android.api = 31
 android.minapi = 24
-android.archs = arm64-v8a,armeabi-v7a
+android.ndk = 25b
+android.accept_sdk_license = True
+# Honeywell TC21 = ARM64
+android.archs = arm64-v8a
 android.allow_backup = True
-# TC21 (Honeywell) costuma usar scanner em modo keyboard wedge —
-# nenhum SDK nativo é obrigatório para leitura básica de QR/barcode.
+android.logcat_filters = *:S python:D
+# Persistencia do SDK/NDK no host (Docker)
+android.skip_update = False
 
 [buildozer]
 log_level = 2
-warn_on_root = 1
+warn_on_root = 0

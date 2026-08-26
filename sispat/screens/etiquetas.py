@@ -7,7 +7,7 @@ from kivymd.uix.button import MDRaisedButton
 from kivymd.uix.label import MDLabel
 from kivymd.uix.textfield import MDTextField
 
-from sispat.config import LABELS_DIR
+from sispat.config import get_labels_dir
 from sispat.database.repository import PatrimonioRepository
 from sispat.screens.widgets import make_back_button, make_toolbar
 from sispat.services import label_service
@@ -195,7 +195,7 @@ class EtiquetasScreen(Screen):
         label_service.ensure_labels_dir()
         try:
             label_service.open_labels_folder()
-            toast(f"Pasta: {LABELS_DIR}")
+            toast(f"Pasta: {get_labels_dir()}")
         except OSError as exc:
-            self.status.text = f"Pasta: {LABELS_DIR}\n({exc})"
+            self.status.text = f"Pasta: {get_labels_dir()}\n({exc})"
             toast("Pasta criada — abra manualmente data/etiquetas")

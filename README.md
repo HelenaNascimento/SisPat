@@ -149,14 +149,39 @@ Testes:
 python -m unittest discover -s tests -v
 ```
 
-## Deploy no TC21
+## Deploy no TC21 (APK)
 
-1. Gere o APK com [Buildozer](https://buildozer.readthedocs.io/) (`buildozer.spec` incluso).
-2. No coletor, configure o scanner Honeywell em **keyboard wedge** (padr├úo em muitos perfis).
-3. Abra **Ler QR Code** ou **Atualizar** ÔÇö o campo fica focado e recebe a leitura automaticamente.
+### Gerar o APK
+
+**Opcao A ÔÇö Docker no Windows** (Docker Desktop ligado):
+
+```bat
+build_apk.bat
+```
+
+O APK sai em `bin\`.
+
+**Opcao B ÔÇö GitHub Actions**
+
+1. Envie o codigo ao GitHub.
+2. Em **Actions** ÔåÆ **Build SisPat APK** ÔåÆ **Run workflow**.
+3. Baixe o artifact `sispat-apk`.
+
+### Instalar no coletor Honeywell TC21
+
+1. No TC21, ative **Fontes desconhecidas** / instalar apps via USB.
+2. Conecte o USB e copie o APK, ou use:
+   ```bat
+   adb install -r bin\sispat-*.apk
+   ```
+3. Abra o app **SisPat**.
+4. Configure o scanner Honeywell em **keyboard wedge** (DataWedge / perfil padrao).
+5. Em **Ler QR Code**, o campo recebe a leitura automaticamente.
+
+> O banco no coletor fica no armazenamento interno do app (nao e o `ini.sqlite` do PC).
 
 ## Uso em campo
 
-1. Cadastre o patrim├┤nio e imprima a etiqueta com o QR gerado.
-2. No invent├írio, leia o QR ÔåÆ confira os dados ÔåÆ atualize estado/setor se necess├írio.
-3. Em **Relat├│rios**, gere o resumo ou exporte o CSV quando solicitado.
+1. Cadastre o patrimonio e imprima a etiqueta com o QR gerado.
+2. No inventario, leia o QR ÔåÆ confira os dados ÔåÆ atualize estado/setor se necessario.
+3. Em **Relatorios**, gere o resumo ou exporte o CSV quando solicitado.

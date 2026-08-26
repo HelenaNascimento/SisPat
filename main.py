@@ -45,11 +45,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--demo", action="store_true", help="Insere dados de demonstracao")
     args = parser.parse_args(argv)
 
-    from sispat.config import DB_PATH
+    from sispat import config as app_config
     from sispat.database import PatrimonioRepository, init_db
 
+    app_config.refresh_runtime_paths()
     path = init_db()
-    repo = PatrimonioRepository(DB_PATH)
+    repo = PatrimonioRepository(app_config.get_db_path())
 
     if args.demo:
         _seed_demo(repo)

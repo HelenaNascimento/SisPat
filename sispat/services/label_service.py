@@ -10,7 +10,7 @@ from typing import Optional, Sequence
 
 from PIL import Image, ImageDraw, ImageFont
 
-from sispat.config import LABELS_DIR
+from sispat.config import get_labels_dir
 from sispat.models.entities import Patrimonio
 from sispat.services.qrcode_service import build_qr_payload
 
@@ -31,7 +31,7 @@ MARGIN = 20
 
 
 def ensure_labels_dir(destino: Optional[Path] = None) -> Path:
-    path = Path(destino or LABELS_DIR)
+    path = Path(destino or get_labels_dir())
     path.mkdir(parents=True, exist_ok=True)
     return path
 

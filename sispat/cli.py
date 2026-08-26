@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from sispat.config import DATA_DIR
+from sispat.config import get_data_dir
 from sispat.database.repository import PatrimonioRepository
 from sispat.models.entities import Item, Patrimonio, Setor
 from sispat.services.qrcode_service import build_qr_payload
@@ -46,7 +46,7 @@ def run_cli(repo: PatrimonioRepository | None = None) -> int:
         elif op == "5":
             print(reports.lista_patrimonios())
         elif op == "6":
-            path = reports.export_csv(DATA_DIR / "relatorios" / "patrimonios.csv")
+            path = reports.export_csv(get_data_dir() / "relatorios" / "patrimonios.csv")
             print(f"CSV salvo em: {path}")
         elif op == "7":
             _cmd_etiqueta(repo)
