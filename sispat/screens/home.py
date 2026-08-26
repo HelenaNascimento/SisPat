@@ -42,9 +42,10 @@ class HomeScreen(Screen):
 
         for text, screen_name in (
             ("Ler QR Code", "scan"),
-            ("Cadastrar Patrimônio", "cadastro"),
+            ("Cadastrar Patrimonio", "cadastro"),
             ("Atualizar Dados", "atualizar"),
-            ("Relatórios", "relatorios"),
+            ("Imprimir Etiquetas QR", "etiquetas"),
+            ("Relatorios", "relatorios"),
         ):
             body.add_widget(
                 make_primary_button(text, lambda s=screen_name: self._go(s))

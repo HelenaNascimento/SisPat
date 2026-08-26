@@ -14,6 +14,7 @@ from kivymd.uix.textfield import MDTextField
 from sispat.database.repository import PatrimonioRepository
 from sispat.models.entities import Item, Patrimonio, Setor
 from sispat.screens.widgets import make_back_button, make_toolbar
+from sispat.services import label_service
 from sispat.services.qrcode_service import build_qr_payload
 
 
@@ -272,8 +273,19 @@ class CadastroScreen(Screen):
             )
         )
         qr = build_qr_payload(pat.id_pat, pat.cnpj, pat.barcode)
-        self.qr_label.text = f"Salvo #{pat.id_pat:06d}\nQR: {qr}\nBarcode: {pat.barcode}"
-        toast(f"Patrimônio #{pat.id_pat} cadastrado")
+        try:
+            label_path = label_service.save_label(pat)
+            self.qr_label.text = (
+                f"Salvo #{pat.id_pat:06d}\nQR: {qr}\n"
+                f"Etiqueta: {label_path}\n"
+                "Abra Imprimir Etiquetas QR para visualizar/imprimir."
+            )
+        except Exception as exc:  # noqa: BLE001
+            self.qr_label.text = (
+                f"Salvo #{pat.id_pat:06d}\nQR: {qr}\n"
+                f"Barcode: {pat.barcode}\n(Etiqueta nao gerada: {exc})"
+            )
+        toast(f"Patrimonio #{pat.id_pat} cadastrado")
         self.descricao.text = ""
         self.fabricante.text = ""
         self.modelo.text = ""

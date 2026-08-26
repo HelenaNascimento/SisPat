@@ -5,6 +5,9 @@ venv/
 .env
 data/*.db
 data/relatorios/
+data/etiquetas/*.png
+data/etiquetas/*.jpg
+data/etiquetas/*.pdf
 .idea/
 .vscode/
 *.apk

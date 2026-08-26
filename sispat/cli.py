@@ -13,12 +13,13 @@ from sispat.services.report_service import ReportService
 
 MENU = """
 ========== SisPat CLI (TC21) ==========
-1) Ler QR / buscar patrimônio
-2) Cadastrar patrimônio
-3) Atualizar patrimônio
-4) Relatório resumo
-5) Relatório lista
+1) Ler QR / buscar patrimonio
+2) Cadastrar patrimonio
+3) Atualizar patrimonio
+4) Relatorio resumo
+5) Relatorio lista
 6) Exportar CSV
+7) Gerar etiqueta QR (para colar)
 0) Sair
 =======================================
 """
@@ -30,9 +31,9 @@ def run_cli(repo: PatrimonioRepository | None = None) -> int:
 
     while True:
         print(MENU)
-        op = input("Opção: ").strip()
+        op = input("Opcao: ").strip()
         if op == "0":
-            print("Até logo.")
+            print("Ate logo.")
             return 0
         if op == "1":
             _cmd_scan(repo)
@@ -47,8 +48,10 @@ def run_cli(repo: PatrimonioRepository | None = None) -> int:
         elif op == "6":
             path = reports.export_csv(DATA_DIR / "relatorios" / "patrimonios.csv")
             print(f"CSV salvo em: {path}")
+        elif op == "7":
+            _cmd_etiqueta(repo)
         else:
-            print("Opção inválida.")
+            print("Opcao invalida.")
 
 
 def _cmd_scan(repo: PatrimonioRepository) -> None:
@@ -139,6 +142,16 @@ def _cmd_cadastro(repo: PatrimonioRepository) -> None:
     print(f"\nCadastrado #{pat.id_pat:06d}")
     print(f"QR para etiqueta: {qr}")
     print(f"Barcode: {pat.barcode}")
+    try:
+        from sispat.services import label_service
+
+        path = label_service.save_label(pat)
+        print(f"Etiqueta PNG: {path}")
+        abrir = input("Abrir etiqueta agora? (s/N): ").strip().lower()
+        if abrir == "s":
+            label_service.open_file(path)
+    except Exception as exc:  # noqa: BLE001
+        print(f"(Etiqueta nao gerada: {exc})")
 
 
 def _cmd_atualizar(repo: PatrimonioRepository) -> None:
@@ -164,3 +177,25 @@ def _cmd_atualizar(repo: PatrimonioRepository) -> None:
         pat.estado = e.descricao
     repo.update_patrimonio(pat)
     print(f"Atualizado #{pat.id_pat}")
+
+
+def _cmd_etiqueta(repo: PatrimonioRepository) -> None:
+    from sispat.services import label_service
+
+    raw = input("QR / ID / barcode: ").strip()
+    pat = repo.find_by_qr(raw)
+    if not pat:
+        print("Nao encontrado.")
+        return
+    path = label_service.save_label(pat)
+    print(f"Etiqueta gerada: {path}")
+    print("Cole no equipamento apos imprimir.")
+    op = input("1=Abrir  2=Imprimir  Enter=so salvar: ").strip()
+    if op == "1":
+        label_service.open_file(path)
+    elif op == "2":
+        try:
+            label_service.print_file(path)
+        except OSError:
+            label_service.open_file(path)
+            print("Abra a imagem e use Ctrl+P para imprimir.")

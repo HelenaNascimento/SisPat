@@ -9,7 +9,7 @@ Aplicativo para inventário e gestão de patrimônios empresariais no **Honeywel
 | **Ler QR Code** | Campo focado recebe o wedge do scanner do TC21; localiza o patrimônio |
 | **Cadastrar** | Cria item + patrimônio e gera payload QR/barcode da etiqueta |
 | **Atualizar** | Altera setor, estado, responsável, MAC, baixa e observações |
-| **Relatórios** | Resumo geral, lista filtrável e exportação CSV |
+| **Imprimir Etiquetas QR** | Gera PNG da etiqueta para colar no equipamento |
 
 ## Formato do QR Code
 
@@ -21,7 +21,30 @@ SISPAT|<id_pat>|<cnpj>|<barcode>
 
 Exemplo: `SISPAT|1|63400543000116|0000014300011600010600102`
 
-O coletor também aceita:
+## Como imprimir a etiqueta para colar no equipamento
+
+1. Cadastre o patrimonio (a etiqueta PNG ja e gerada automaticamente).
+2. No menu, abra **Imprimir Etiquetas QR**.
+3. Informe o ID (ex: `1`) ou leia o QR antigo.
+4. Clique **Gerar etiqueta PNG** → **Abrir etiqueta** ou **Imprimir agora**.
+5. Imprima em papel adesivo (ou papel comum + fita), recorte e cole no bem.
+
+As imagens ficam em:
+
+```text
+data/etiquetas/etiqueta_pat_000001.png
+```
+
+No Windows, apos abrir a imagem: **Ctrl+P** para imprimir. Use tamanho real / 100% para o QR nao ficar pequeno demais.
+
+Pelo CLI:
+
+```bat
+python main.py --cli
+REM opcao 7) Gerar etiqueta QR
+```
+
+O coletor tambem aceita:
 - ID numérico (`1`)
 - Barcode interno
 - `PAT:1`

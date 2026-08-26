@@ -2,3 +2,4 @@
 kivy>=2.3.0,<2.4
 kivymd==1.2.0
 pillow>=10.0.0
+qrcode[pil]>=7.4

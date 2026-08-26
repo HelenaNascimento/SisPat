@@ -19,6 +19,7 @@ from sispat.database.repository import PatrimonioRepository
 from sispat.screens import (
     AtualizarScreen,
     CadastroScreen,
+    EtiquetasScreen,
     HomeScreen,
     RelatoriosScreen,
     ScanScreen,
@@ -47,6 +48,7 @@ class SisPatApp(MDApp):
         sm.add_widget(ScanScreen(repo=self.repo))
         sm.add_widget(CadastroScreen(repo=self.repo))
         sm.add_widget(AtualizarScreen(repo=self.repo))
+        sm.add_widget(EtiquetasScreen(repo=self.repo))
         sm.add_widget(RelatoriosScreen(repo=self.repo, reports=self.reports))
         return sm
 

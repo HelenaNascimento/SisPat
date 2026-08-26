@@ -10,6 +10,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
 DB_PATH = DATA_DIR / "sispat.db"
 LEGACY_DB_PATH = BASE_DIR / "ini.sqlite"
+LABELS_DIR = DATA_DIR / "etiquetas"
 
 # Prefixo do payload impresso no QR Code das etiquetas
 QR_PREFIX = "SISPAT"
