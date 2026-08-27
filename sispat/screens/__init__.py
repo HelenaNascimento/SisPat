@@ -2,6 +2,7 @@
 
 from .atualizar import AtualizarScreen
 from .cadastro import CadastroScreen
+from .etiquetas import EtiquetasScreen
 from .home import HomeScreen
 from .relatorios import RelatoriosScreen
 from .scan import ScanScreen
@@ -12,4 +13,5 @@ __all__ = [
     "CadastroScreen",
     "AtualizarScreen",
     "RelatoriosScreen",
+    "EtiquetasScreen",
 ]

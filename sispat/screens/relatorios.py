@@ -7,7 +7,7 @@ from kivymd.uix.button import MDRaisedButton
 from kivymd.uix.label import MDLabel
 from kivymd.uix.scrollview import MDScrollView
 
-from sispat.config import DATA_DIR
+from sispat.config import get_data_dir
 from sispat.database.repository import PatrimonioRepository
 from sispat.screens.widgets import make_back_button, make_toolbar
 from sispat.services.report_service import ReportService
@@ -89,7 +89,7 @@ class RelatoriosScreen(Screen):
         toast("Relatório gerado")
 
     def _export_csv(self):
-        destino = DATA_DIR / "relatorios" / "patrimonios.csv"
+        destino = get_data_dir() / "relatorios" / "patrimonios.csv"
         path = self.reports.export_csv(destino)
         self.output.text = (
             f"CSV exportado com sucesso.\n\nArquivo:\n{path}\n\n"

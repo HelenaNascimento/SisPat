@@ -1,0 +1,66 @@
+name: Build SisPat APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - cursor/apk-tc21-*
+      - cursor/qr-etiquetas-*
+      - master
+    paths:
+      - "sispat/**"
+      - "main.py"
+      - "buildozer.spec"
+      - "docker_build_apk.sh"
+      - "build_apk.bat"
+      - ".github/workflows/build-apk.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build APK with Buildozer (Docker, Linux volumes)
+        run: |
+          chmod +x docker_build_apk.sh
+          mkdir -p bin
+          docker volume create sispat-buildozer-home
+          docker volume create sispat-workspace
+          docker run --rm \
+            --entrypoint /bin/bash \
+            -e JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
+            -e ANDROIDAPI=31 \
+            -e ANDROIDMINAPI=24 \
+            -v "$PWD":/mnt/src \
+            -v sispat-workspace:/home/user/hostcwd \
+            -v sispat-buildozer-home:/home/user/.buildozer \
+            -w /home/user/hostcwd \
+            kivy/buildozer \
+            -lc "sed 's/\r$//' /mnt/src/docker_build_apk.sh > /tmp/sispat_build.sh && bash /tmp/sispat_build.sh"
+      - name: List artifacts
+        if: always()
+        run: |
+          ls -la bin || true
+          find . -name "*.apk" -print || true
+          tail -n 80 build_apk_log.txt || true
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: sispat-apk
+          path: |
+            bin/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sispat-build-log
+          path: build_apk_log.txt
+          if-no-files-found: ignore
+          retention-days: 14

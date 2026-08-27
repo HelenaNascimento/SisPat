@@ -6,12 +6,12 @@ import sqlite3
 from pathlib import Path
 from typing import Optional
 
-from sispat.config import DATA_DIR, DB_PATH, LEGACY_DB_PATH
+from sispat import config as app_config
 from sispat.database.schema import SCHEMA_SQL, SEED_CONTABIL, SEED_ESTADOS
 
 
 def get_connection(db_path: Optional[Path] = None) -> sqlite3.Connection:
-    path = Path(db_path or DB_PATH)
+    path = Path(db_path or app_config.get_db_path())
     path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(path))
     conn.row_factory = sqlite3.Row
@@ -21,14 +21,17 @@ def get_connection(db_path: Optional[Path] = None) -> sqlite3.Connection:
 
 def init_db(db_path: Optional[Path] = None, migrate_legacy: bool = True) -> Path:
     """Cria schema, seeds e migra dados do ini.sqlite legado se existir."""
-    path = Path(db_path or DB_PATH)
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    app_config.refresh_runtime_paths()
+    path = Path(db_path or app_config.get_db_path())
+    app_config.get_data_dir().mkdir(parents=True, exist_ok=True)
 
     with get_connection(path) as conn:
         conn.executescript(SCHEMA_SQL)
         _seed_defaults(conn)
-        if migrate_legacy and LEGACY_DB_PATH.exists():
-            _migrate_from_legacy(conn, LEGACY_DB_PATH)
+        legacy = app_config.get_legacy_db_path()
+        if migrate_legacy and legacy.exists():
+            _migrate_from_legacy(conn, legacy)
+        _ensure_default_estabelecimento(conn)
         conn.commit()
     return path
 
@@ -44,6 +47,30 @@ def _seed_defaults(conn: sqlite3.Connection) -> None:
             "INSERT OR IGNORE INTO contabil (descricao) VALUES (?)",
             (desc,),
         )
+
+
+def _ensure_default_estabelecimento(conn: sqlite3.Connection) -> None:
+    """Garante ao menos uma empresa no coletor (APK sem migração)."""
+    count = conn.execute("SELECT COUNT(*) FROM estabelecimento").fetchone()[0]
+    if count > 0:
+        return
+    conn.execute(
+        """
+        INSERT INTO estabelecimento
+        (id_est, empresa, razao_social, telefone, endereco, bairro, cidade, uf)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            "00000000000000",
+            "EMPRESA DEMO",
+            "EMPRESA DEMO LTDA",
+            "",
+            "",
+            "",
+            "",
+            "",
+        ),
+    )
 
 
 def _migrate_from_legacy(conn: sqlite3.Connection, legacy_path: Path) -> None:
