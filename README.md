@@ -33,8 +33,14 @@ Exemplo: `SISPAT|1|63400543000116|0000014300011600010600102`
 As imagens ficam em:
 
 ```text
+# Windows / PC
 data/etiquetas/etiqueta_pat_000001.png
+
+# Coletor TC21 (Android) — pasta publica
+Download/SisPat/etiquetas/etiqueta_pat_000001.png
 ```
+
+No **coletor**, a etiqueta aparece na propria tela apos gerar. Use **Compartilhar** para WhatsApp/impressora, ou abra o app **Arquivos → Download → SisPat → etiquetas**.
 
 No Windows, apos abrir a imagem: **Ctrl+P** para imprimir. Use tamanho real / 100% para o QR nao ficar pequeno demais.
 

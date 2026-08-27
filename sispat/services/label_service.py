@@ -192,9 +192,178 @@ def save_labels_sheet(
     return destino
 
 
+def _is_android() -> bool:
+    try:
+        from kivy.utils import platform as kivy_platform
+
+        return kivy_platform == "android"
+    except Exception:
+        return False
+
+
+def _android_activity():
+    from jnius import autoclass
+
+    PythonActivity = autoclass("org.kivy.android.PythonActivity")
+    return PythonActivity.mActivity
+
+
+def _android_uri_via_mediastore(path: Path):
+    """Publica o PNG no MediaStore e devolve content:// (API 24+ seguro)."""
+    from jnius import autoclass
+
+    ContentValues = autoclass("android.content.ContentValues")
+    MediaStore = autoclass("android.provider.MediaStore")
+    activity = _android_activity()
+    resolver = activity.getContentResolver()
+    values = ContentValues()
+    values.put("_display_name", path.name)
+    values.put("mime_type", "image/png")
+    collection = None
+    try:
+        # Android 10+
+        values.put("relative_path", "Download/SisPat/etiquetas")
+        Downloads = autoclass("android.provider.MediaStore$Downloads")
+        collection = Downloads.EXTERNAL_CONTENT_URI
+    except Exception:
+        try:
+            Images = autoclass("android.provider.MediaStore$Images$Media")
+            collection = Images.EXTERNAL_CONTENT_URI
+        except Exception:
+            collection = None
+    if collection is None:
+        raise OSError("MediaStore indisponivel")
+    uri = resolver.insert(collection, values)
+    if uri is None:
+        raise OSError("Falha ao registrar etiqueta no MediaStore")
+    stream = resolver.openOutputStream(uri)
+    if stream is None:
+        raise OSError("Falha ao gravar etiqueta no MediaStore")
+    try:
+        # jnius aceita bytes/bytearray em OutputStream.write(byte[])
+        stream.write(path.read_bytes())
+        stream.flush()
+    finally:
+        stream.close()
+    return uri
+
+
+def _android_uri_for_file(path: Path):
+    """Gera content:// URI (MediaStore / FileProvider) para Intents."""
+    from jnius import autoclass
+
+    try:
+        return _android_uri_via_mediastore(path)
+    except Exception:
+        pass
+
+    File = autoclass("java.io.File")
+    Uri = autoclass("android.net.Uri")
+    activity = _android_activity()
+    context = activity.getApplicationContext()
+    java_file = File(str(path))
+    pkg = context.getPackageName()
+    for provider_cls in (
+        "androidx.core.content.FileProvider",
+        "android.support.v4.content.FileProvider",
+    ):
+        try:
+            FileProvider = autoclass(provider_cls)
+            return FileProvider.getUriForFile(context, f"{pkg}.fileprovider", java_file)
+        except Exception:
+            continue
+    return Uri.fromFile(java_file)
+
+
+def _android_open_image(path: Path) -> None:
+    """Abre PNG no visualizador do Android (galeria / app de imagens)."""
+    from jnius import autoclass
+
+    Intent = autoclass("android.content.Intent")
+    activity = _android_activity()
+    uri = _android_uri_for_file(path)
+    intent = Intent(Intent.ACTION_VIEW)
+    intent.setDataAndType(uri, "image/png")
+    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    chooser = Intent.createChooser(intent, "Abrir etiqueta")
+    chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    activity.startActivity(chooser)
+
+
+def _android_share_image(path: Path) -> None:
+    """Compartilha a etiqueta (WhatsApp, e-mail, impressora, etc.)."""
+    from jnius import autoclass
+
+    Intent = autoclass("android.content.Intent")
+    activity = _android_activity()
+    uri = _android_uri_for_file(path)
+    intent = Intent(Intent.ACTION_SEND)
+    intent.setType("image/png")
+    intent.putExtra(Intent.EXTRA_STREAM, uri)
+    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    chooser = Intent.createChooser(intent, "Compartilhar etiqueta")
+    chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    activity.startActivity(chooser)
+
+
+def _android_open_folder(folder: Path) -> None:
+    """Tenta abrir a pasta no gerenciador de arquivos do coletor."""
+    from jnius import autoclass
+
+    Intent = autoclass("android.content.Intent")
+    Uri = autoclass("android.net.Uri")
+    activity = _android_activity()
+    # DocumentsUI: primary:Download/SisPat/etiquetas
+    text = str(folder).replace("\\", "/")
+    doc_id = None
+    for marker in ("/Download/", "/Downloads/"):
+        if marker in text:
+            rel = text.split(marker, 1)[1]
+            doc_id = f"primary:Download/{rel}" if marker == "/Download/" else f"primary:Downloads/{rel}"
+            break
+    if doc_id:
+        uri = Uri.parse(
+            "content://com.android.externalstorage.documents/document/"
+            + Uri.encode(doc_id)
+        )
+        intent = Intent(Intent.ACTION_VIEW)
+        intent.setDataAndType(uri, "vnd.android.document/directory")
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try:
+            activity.startActivity(intent)
+            return
+        except Exception:
+            pass
+    # Fallback: abrir qualquer imagem da pasta (se existir) ou falhar com caminho claro
+    pngs = sorted(folder.glob("*.png"))
+    if pngs:
+        _android_open_image(pngs[-1])
+        return
+    raise OSError(
+        f"Abra no coletor: Arquivos → Download → SisPat → etiquetas\n({folder})"
+    )
+
+
 def open_file(path: Path) -> None:
-    """Abre o arquivo no visualizador padrao (Windows: prontos para imprimir)."""
+    """Abre o arquivo no visualizador padrao (Windows/Android)."""
     path = Path(path).resolve()
+    if not path.exists():
+        raise OSError(f"Arquivo nao encontrado: {path}")
+    if _is_android():
+        try:
+            _android_open_image(path)
+            return
+        except Exception as exc:
+            # Compartilhar costuma funcionar mesmo sem FileProvider
+            try:
+                _android_share_image(path)
+                return
+            except Exception:
+                raise OSError(
+                    "Nao foi possivel abrir no Android. "
+                    "Use a preview na tela ou a pasta Download/SisPat/etiquetas."
+                ) from exc
     system = platform.system()
     if system == "Windows":
         os.startfile(str(path))  # type: ignore[attr-defined]
@@ -204,9 +373,22 @@ def open_file(path: Path) -> None:
         subprocess.run(["xdg-open", str(path)], check=False)
 
 
+def share_file(path: Path) -> None:
+    """Compartilha a etiqueta (no Android) ou abre o arquivo (desktop)."""
+    path = Path(path).resolve()
+    if _is_android():
+        _android_share_image(path)
+        return
+    open_file(path)
+
+
 def print_file(path: Path) -> None:
     """Envia para impressao padrao do sistema (Windows: verb print)."""
     path = Path(path).resolve()
+    if _is_android():
+        # No coletor nao ha verb print confiavel — compartilhar/abrir
+        share_file(path)
+        return
     system = platform.system()
     if system == "Windows":
         os.startfile(str(path), "print")  # type: ignore[attr-defined]
@@ -218,5 +400,8 @@ def print_file(path: Path) -> None:
 
 def open_labels_folder() -> Path:
     folder = ensure_labels_dir()
+    if _is_android():
+        _android_open_folder(folder)
+        return folder
     open_file(folder)
     return folder

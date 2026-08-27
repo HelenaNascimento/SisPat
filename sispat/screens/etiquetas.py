@@ -1,13 +1,15 @@
 """Tela para gerar e imprimir etiquetas QR dos patrimônios."""
 
+from kivy.uix.image import Image
 from kivy.uix.screenmanager import Screen
 from kivymd.toast import toast
 from kivymd.uix.boxlayout import MDBoxLayout
 from kivymd.uix.button import MDRaisedButton
 from kivymd.uix.label import MDLabel
+from kivy.uix.scrollview import ScrollView
 from kivymd.uix.textfield import MDTextField
 
-from sispat.config import get_labels_dir
+from sispat.config import get_labels_dir, is_android, labels_dir_hint
 from sispat.database.repository import PatrimonioRepository
 from sispat.screens.widgets import make_back_button, make_toolbar
 from sispat.services import label_service
@@ -24,17 +26,26 @@ class EtiquetasScreen(Screen):
         root = MDBoxLayout(orientation="vertical")
         root.add_widget(make_toolbar("Etiquetas QR", self._back))
 
-        body = MDBoxLayout(orientation="vertical", padding="16dp", spacing="12dp")
+        scroll = ScrollView(do_scroll_x=False)
+        body = MDBoxLayout(
+            orientation="vertical",
+            padding="16dp",
+            spacing="10dp",
+            size_hint_y=None,
+        )
+        body.bind(minimum_height=body.setter("height"))
+
         body.add_widget(make_back_button(self._back))
         body.add_widget(
             MDLabel(
                 text=(
                     "Gere a etiqueta com QR Code para colar no equipamento.\n"
-                    "Depois abra/imprima o PNG e recorte."
+                    "No coletor a imagem aparece abaixo e tambem em:\n"
+                    f"{labels_dir_hint()}"
                 ),
                 theme_text_color="Secondary",
                 size_hint_y=None,
-                height="56dp",
+                height="88dp",
             )
         )
 
@@ -72,12 +83,31 @@ class EtiquetasScreen(Screen):
                 on_release=lambda *_: self._gerar(),
             )
         )
+
+        self.preview = Image(
+            source="",
+            allow_stretch=True,
+            keep_ratio=True,
+            size_hint=(1, None),
+            height="280dp",
+            opacity=0,
+        )
+        body.add_widget(self.preview)
+
         body.add_widget(
             MDRaisedButton(
-                text="Abrir etiqueta (visualizar/imprimir)",
+                text="Abrir / compartilhar etiqueta",
                 size_hint=(1, None),
                 height="48dp",
                 on_release=lambda *_: self._abrir(),
+            )
+        )
+        body.add_widget(
+            MDRaisedButton(
+                text="Compartilhar (WhatsApp / impressora)",
+                size_hint=(1, None),
+                height="48dp",
+                on_release=lambda *_: self._compartilhar(),
             )
         )
         body.add_widget(
@@ -105,10 +135,11 @@ class EtiquetasScreen(Screen):
             )
         )
 
-        self.status = MDLabel(text="", size_hint_y=None, height="64dp")
+        self.status = MDLabel(text="", size_hint_y=None, height="96dp")
         body.add_widget(self.status)
 
-        root.add_widget(body)
+        scroll.add_widget(body)
+        root.add_widget(scroll)
         self.add_widget(root)
 
     def load_patrimonio(self, id_pat: int) -> None:
@@ -117,6 +148,18 @@ class EtiquetasScreen(Screen):
 
     def _back(self):
         self.manager.current = "home"
+
+    def _show_preview(self, path) -> None:
+        """Mostra a etiqueta na propria tela (funciona no coletor sem app externo)."""
+        self._last_path = path
+        # Forca reload do cache do Kivy ao regenerar o mesmo nome
+        self.preview.source = ""
+        self.preview.reload()
+        self.preview.source = str(path)
+        self.preview.reload()
+        self.preview.opacity = 1
+        hint = labels_dir_hint()
+        self.status.text = f"Etiqueta salva:\n{path}\n\nOnde achar: {hint}"
 
     def _carregar(self):
         raw = (self.busca.text or "").strip()
@@ -142,9 +185,8 @@ class EtiquetasScreen(Screen):
             toast("Carregue um patrimonio primeiro")
             return
         path = label_service.save_label(self._pat)
-        self._last_path = path
-        self.status.text = f"Etiqueta salva:\n{path}"
-        toast("Etiqueta gerada")
+        self._show_preview(path)
+        toast("Etiqueta gerada — veja a preview abaixo")
 
     def _abrir(self):
         if not self._last_path:
@@ -153,11 +195,30 @@ class EtiquetasScreen(Screen):
             else:
                 toast("Gere a etiqueta primeiro")
                 return
+        # Preview ja e a forma principal no coletor
+        self._show_preview(self._last_path)
         try:
-            label_service.open_file(self._last_path)
-            toast("Arquivo aberto — use Ctrl+P para imprimir")
+            if is_android():
+                label_service.share_file(self._last_path)
+                toast("Escolha um app para abrir/compartilhar")
+            else:
+                label_service.open_file(self._last_path)
+                toast("Arquivo aberto — use Ctrl+P para imprimir")
         except OSError as exc:
-            toast(f"Nao foi possivel abrir: {exc}")
+            toast(f"Preview ok. Externo: {exc}")
+
+    def _compartilhar(self):
+        if not self._last_path:
+            if self._pat:
+                self._gerar()
+            else:
+                toast("Gere a etiqueta primeiro")
+                return
+        try:
+            label_service.share_file(self._last_path)
+            toast("Escolha o app (WhatsApp, Drive, impressora...)")
+        except OSError as exc:
+            toast(f"Nao foi possivel compartilhar: {exc}")
 
     def _imprimir(self):
         if not self._last_path:
@@ -168,12 +229,14 @@ class EtiquetasScreen(Screen):
                 return
         try:
             label_service.print_file(self._last_path)
-            toast("Enviado para impressao")
+            if is_android():
+                toast("Compartilhe com o app da impressora")
+            else:
+                toast("Enviado para impressao")
         except OSError as exc:
-            # Fallback: abrir para o usuario imprimir manualmente
             try:
                 label_service.open_file(self._last_path)
-                toast("Abra a imagem e use Ctrl+P para imprimir")
+                toast("Abra a imagem e imprima pelo visualizador")
             except OSError:
                 toast(f"Falha ao imprimir: {exc}")
 
@@ -183,19 +246,17 @@ class EtiquetasScreen(Screen):
             toast("Nenhum patrimonio cadastrado")
             return
         path = label_service.save_labels_sheet(pats)
-        self._last_path = path
-        self.status.text = f"Folha salva ({len(pats)} etiquetas):\n{path}"
-        try:
-            label_service.open_file(path)
-        except OSError:
-            pass
-        toast("Folha gerada")
+        self._show_preview(path)
+        toast("Folha gerada — veja a preview")
 
     def _pasta(self):
         label_service.ensure_labels_dir()
+        hint = labels_dir_hint()
+        path = get_labels_dir()
+        self.status.text = f"Pasta das etiquetas:\n{path}\n\nNo coletor: {hint}"
         try:
             label_service.open_labels_folder()
-            toast(f"Pasta: {get_labels_dir()}")
+            toast(hint)
         except OSError as exc:
-            self.status.text = f"Pasta: {get_labels_dir()}\n({exc})"
-            toast("Pasta criada — abra manualmente data/etiquetas")
+            toast("Veja o caminho na tela — pasta criada")
+            self.status.text = f"Pasta: {path}\n{hint}\n({exc})"

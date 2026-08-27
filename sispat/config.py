@@ -25,13 +25,18 @@ THEME_STYLE = "Light"
 _data_dir: Path | None = None
 
 
-def _android_files_dir() -> Path | None:
-    """Pasta gravável do app no Android (TC21)."""
+def is_android() -> bool:
     try:
         from kivy.utils import platform as kivy_platform
+
+        return kivy_platform == "android"
     except Exception:
-        return None
-    if kivy_platform != "android":
+        return False
+
+
+def _android_files_dir() -> Path | None:
+    """Pasta gravável do app no Android (TC21) — banco e dados internos."""
+    if not is_android():
         return None
     try:
         from android.storage import app_storage_path
@@ -46,6 +51,45 @@ def _android_files_dir() -> Path | None:
             return Path(activity.getFilesDir().getAbsolutePath()) / "sispat_data"
         except Exception:
             return None
+
+
+def _android_public_labels_dir() -> Path | None:
+    """
+    Pasta pública de etiquetas no coletor (visível no app Arquivos).
+    Preferência: Download/SisPat/etiquetas
+    Fallback: Android/data/<pkg>/files/etiquetas
+    """
+    if not is_android():
+        return None
+    try:
+        from jnius import autoclass
+
+        Environment = autoclass("android.os.Environment")
+        downloads = Environment.getExternalStoragePublicDirectory(
+            Environment.DIRECTORY_DOWNLOADS
+        )
+        path = Path(downloads.getAbsolutePath()) / "SisPat" / "etiquetas"
+        path.mkdir(parents=True, exist_ok=True)
+        # Confirma escrita (permissão / storage scoped)
+        probe = path / ".sispat_write_ok"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink(missing_ok=True)
+        return path
+    except Exception:
+        pass
+    try:
+        from jnius import autoclass
+
+        PythonActivity = autoclass("org.kivy.android.PythonActivity")
+        activity = PythonActivity.mActivity
+        ext = activity.getExternalFilesDir(None)
+        if ext is not None:
+            path = Path(ext.getAbsolutePath()) / "etiquetas"
+            path.mkdir(parents=True, exist_ok=True)
+            return path
+    except Exception:
+        pass
+    return None
 
 
 def get_data_dir() -> Path:
@@ -67,9 +111,26 @@ def get_db_path() -> Path:
 
 
 def get_labels_dir() -> Path:
+    """Etiquetas PNG: pasta pública no Android; data/etiquetas no desktop."""
+    public = _android_public_labels_dir()
+    if public is not None:
+        return public
     path = get_data_dir() / "etiquetas"
     path.mkdir(parents=True, exist_ok=True)
     return path
+
+
+def labels_dir_hint() -> str:
+    """Texto curto para o usuário achar a pasta no coletor."""
+    path = get_labels_dir()
+    if is_android():
+        text = str(path)
+        if "Download" in text or "download" in text:
+            return "Arquivos → Download → SisPat → etiquetas"
+        if "Android/data" in text.replace("\\", "/"):
+            return "Arquivos → Android → data → br.com.sispat.sispat → files → etiquetas"
+        return f"Pasta no aparelho:\n{path}"
+    return str(path)
 
 
 def get_legacy_db_path() -> Path:

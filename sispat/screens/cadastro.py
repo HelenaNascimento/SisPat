@@ -278,7 +278,8 @@ class CadastroScreen(Screen):
             self.qr_label.text = (
                 f"Salvo #{pat.id_pat:06d}\nQR: {qr}\n"
                 f"Etiqueta: {label_path}\n"
-                "Abra Imprimir Etiquetas QR para visualizar/imprimir."
+                "Abra Imprimir Etiquetas QR para ver a preview.\n"
+                "No coletor: Arquivos → Download → SisPat → etiquetas"
             )
         except Exception as exc:  # noqa: BLE001
             self.qr_label.text = (
