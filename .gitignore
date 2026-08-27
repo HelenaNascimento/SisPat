@@ -12,9 +12,13 @@ data/etiquetas/*.pdf
 .vscode/
 *.apk
 *.aab
+# Caches Buildozer/Docker (Linux) — NAO versionar no Windows
 .Buildozer/
+.buildozer/
+.buildozer-home/
 buildozer/
 bin/
+build_apk_log.txt
 *.spec.bak
 .pytest_cache/
 .coverage
