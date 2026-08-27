@@ -159,18 +159,27 @@ python -m unittest discover -s tests -v
 
 ### Gerar o APK
 
-**Opcao A ÔÇö Docker no Windows** (Docker Desktop ligado):
+**Opcao A — Docker no Windows** (Docker Desktop ligado):
 
 ```bat
 build_apk.bat
 ```
 
-O APK sai em `bin\`.
+O script copia o codigo para um **volume Linux** (`sispat-workspace`) e usa o SDK/NDK em `sispat-buildozer-home`. Gradle falha com frequencia no mount NTFS do Windows — nao use `docker run ... -v %cd%:/home/user/hostcwd` direto.
 
-**Opcao B ÔÇö GitHub Actions**
+Log completo: `build_apk_log.txt`.
+
+Se o build falhar no `gradlew` ou o dist estiver corrompido:
+
+```bat
+docker volume rm sispat-workspace
+build_apk.bat
+```
+
+**Opcao B — GitHub Actions**
 
 1. Envie o codigo ao GitHub.
-2. Em **Actions** ÔåÆ **Build SisPat APK** ÔåÆ **Run workflow**.
+2. Em **Actions** → **Build SisPat APK** → **Run workflow**.
 3. Baixe o artifact `sispat-apk`.
 
 ### Instalar no coletor Honeywell TC21

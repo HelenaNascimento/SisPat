@@ -8,6 +8,9 @@ echo ========================================
 echo.
 echo Requisitos: Docker Desktop LIGADO
 echo Arquitetura: arm64-v8a (Honeywell TC21)
+echo.
+echo IMPORTANTE: o build roda em volume Linux.
+echo   (Gradle falha com frequencia no mount NTFS do Windows)
 echo Tempo: primeira build pode levar 40-120 min
 echo.
 
@@ -20,20 +23,44 @@ if errorlevel 1 (
 )
 
 if not exist bin mkdir bin
-docker volume create sispat-buildozer-home >nul
+if not exist docker_build_apk.sh (
+    echo ERRO: docker_build_apk.sh nao encontrado.
+    pause
+    exit /b 1
+)
 
-echo Docker OK. Iniciando build...
+docker volume create sispat-buildozer-home >nul
+docker volume create sispat-workspace >nul
+
+echo Docker OK. Sincronizando codigo e iniciando build...
+echo Log completo: build_apk_log.txt
 echo.
 
 docker run --rm ^
-  -v "%cd%":/home/user/hostcwd ^
+  --entrypoint /bin/bash ^
+  -e JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ^
+  -e ANDROIDAPI=31 ^
+  -e ANDROIDMINAPI=24 ^
+  -e HOME=/home/user ^
+  -v "%cd%":/mnt/src ^
+  -v sispat-workspace:/home/user/hostcwd ^
   -v sispat-buildozer-home:/home/user/.buildozer ^
   -w /home/user/hostcwd ^
-  kivy/buildozer android debug
+  kivy/buildozer ^
+  -lc "sed 's/\r$//' /mnt/src/docker_build_apk.sh > /tmp/sispat_build.sh && bash /tmp/sispat_build.sh"
 
 if errorlevel 1 (
     echo.
-    echo Build falhou. Veja o log acima.
+    echo Build falhou. Trecho do log:
+    if exist build_apk_log.txt (
+        findstr /i /c:"FAILURE:" /c:"What went wrong" /c:"Execution failed" /c:"ERROR:" build_apk_log.txt 2>nul
+        echo.
+        echo Veja o final de build_apk_log.txt para o erro completo.
+    )
+    echo.
+    echo Se o dist estiver corrompido, limpe e tente de novo:
+    echo   docker volume rm sispat-workspace
+    echo   build_apk.bat
     pause
     exit /b 1
 )
