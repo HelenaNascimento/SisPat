@@ -9,8 +9,13 @@ echo.
 echo Requisitos: Docker Desktop LIGADO
 echo Arquitetura: arm64-v8a (Honeywell TC21)
 echo.
-echo IMPORTANTE: o build roda em volume Linux.
-echo   (Gradle falha com frequencia no mount NTFS do Windows)
+echo IMPORTANTE (Windows):
+echo   Use SOMENTE este build_apk.bat
+echo   NAO rode "docker ai" / Gordon / nem:
+echo     docker run -v %%cd%%:/home/user/hostcwd ...
+echo   Isso monta NTFS e o Gradle falha (versao antiga 1.0.1 no log).
+echo   O build correto usa volume Linux sispat-workspace.
+echo.
 echo Tempo: primeira build pode levar 40-120 min
 echo.
 
@@ -61,6 +66,9 @@ if errorlevel 1 (
     echo Se o dist estiver corrompido, limpe e tente de novo:
     echo   docker volume rm sispat-workspace
     echo   build_apk.bat
+    echo.
+    echo Tentando recuperar APK de um build anterior no volume...
+    docker run --rm -v sispat-workspace:/work -v "%cd%":/out alpine sh -c "mkdir -p /out/bin; find /work -name 'sispat*.apk' -exec cp -f {} /out/bin/ \; ; ls -la /out/bin" 2>nul
     pause
     exit /b 1
 )
@@ -71,9 +79,13 @@ echo   Build concluido
 echo ========================================
 dir /b bin\*.apk 2>nul
 if exist bin\*.apk (
+    echo.
+    echo Instale no TC21:
+    echo   adb install -r bin\sispat-1.0.2-arm64-v8a-debug.apk
     explorer "%cd%\bin"
 ) else (
-    echo Procurando APK...
-    dir /s /b *.apk 2>nul
+    echo Procurando APK no volume Docker...
+    docker run --rm -v sispat-workspace:/work -v "%cd%":/out alpine sh -c "mkdir -p /out/bin; find /work -name '*.apk' -exec cp -f {} /out/bin/ \; ; ls -la /out/bin"
+    dir /b bin\*.apk 2>nul
 )
 pause
